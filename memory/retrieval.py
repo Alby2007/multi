@@ -110,7 +110,7 @@ def retrieve_with_conflict_check(
     query: str,
     current_tick: int,
     top_k: int = 15,
-) -> "tuple[list[MemoryEntry], list[tuple]]":
+) -> "tuple[list, list[tuple]]":
     """
     Retrieve top_k memories for *query*, then scan pairwise for semantic conflicts.
 
@@ -122,10 +122,11 @@ def retrieve_with_conflict_check(
 
     Returns:
         (results, conflicts)
-        results  — list of MemoryEntry (same as retrieve())
+        results  — list of memory entries
         conflicts — list of (mem_a, mem_b, cosine_sim) tuples
     """
-    results = retrieve(agent, query, current_tick, top_k=top_k)
+    from memory_v2.retrieval import retrieve as _v2_retrieve
+    results = _v2_retrieve(agent, query, current_tick, top_k=top_k)
 
     stream = agent.memory_stream
     index_map = {id(m): i for i, m in enumerate(stream)}

@@ -10,7 +10,8 @@ import re
 from typing import TYPE_CHECKING, List, Dict
 
 from llm.client import complete
-from memory.retrieval import retrieve
+from memory_v2.retrieval import retrieve
+from memory_v2.entry import MemoryType
 
 if TYPE_CHECKING:
     from agents.agent import Agent
@@ -92,6 +93,8 @@ def generate_daily_plan(
     agent.add_observation(
         f"[{clock.time_str()}] Today's plan: {summary}...",
         importance=7,
+        memory_type=MemoryType.PROCEDURAL,
+        skip_jury=True,
         timestamp=clock.iso_str(),
     )
 

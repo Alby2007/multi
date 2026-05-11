@@ -16,7 +16,8 @@ import re
 from typing import TYPE_CHECKING, List, Dict
 
 from llm.client import complete
-from memory.retrieval import retrieve
+from memory_v2.retrieval import retrieve
+from memory_v2.entry import MemoryType
 
 if TYPE_CHECKING:
     from agents.agent import Agent
@@ -252,6 +253,8 @@ def store_conversation(
             agent.add_observation(
                 f"[{clock.time_str()}] Conversation with {other.name}: {summary}",
                 importance=8,
+                memory_type=MemoryType.BELIEF,
+                confidence=0.65,
                 timestamp=clock.iso_str(),
             )
 

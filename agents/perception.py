@@ -1,6 +1,8 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, List
 
+from memory_v2.entry import MemoryType
+
 if TYPE_CHECKING:
     from agents.agent import Agent
     from world.map import WorldMap
@@ -53,6 +55,8 @@ def perceive(
             triggered = agent.add_observation(
                 f"[{time_label}] {obs}",
                 importance=2,
+                memory_type=MemoryType.EPISODIC,
+                skip_jury=True,
                 timestamp=ts,
             )
             needs_reflection = needs_reflection or triggered
@@ -73,6 +77,8 @@ def perceive(
             triggered = agent.add_observation(
                 f"[{time_label}] {obs}",
                 importance=4,
+                memory_type=MemoryType.EPISODIC,
+                skip_jury=True,
                 timestamp=ts,
             )
             needs_reflection = needs_reflection or triggered

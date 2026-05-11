@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, List
 
 from llm.client import complete
 from memory.retrieval import retrieve_with_conflict_check
+from memory_v2.entry import MemoryType
 
 if TYPE_CHECKING:
     from agents.agent import Agent
@@ -102,6 +103,8 @@ def reflect(agent: "Agent", clock: "SimClock") -> List[str]:
             agent.add_observation(
                 f"[{clock.time_str()}] Reflection: {insight}",
                 importance=8,
+                memory_type=MemoryType.BELIEF,
+                confidence=0.7,
                 timestamp=clock.iso_str(),
             )
             print(f"[REFLECT] {agent.name}: {insight}")

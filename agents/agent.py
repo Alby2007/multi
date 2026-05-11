@@ -6,9 +6,14 @@ import numpy as np
 if TYPE_CHECKING:
     from world.clock import SimClock
 
+from memory_v2.entry import MemoryEntryV2, MemoryType, infer_memory_type
+from memory_v2.jury import run_jury, JuryVerdict
+from memory_v2.consolidation import consolidate, should_consolidate
+from memory_v2.embedder import embed
+
 
 class MemoryEntry:
-    """A single entry in an agent's memory stream."""
+    """Legacy shim — kept so any direct imports of MemoryEntry still resolve."""
 
     def __init__(
         self,
@@ -19,11 +24,11 @@ class MemoryEntry:
         embedding: Optional[np.ndarray] = None,
     ) -> None:
         self.content = content
-        self.importance = max(1, min(10, importance))  # clamp 1-10
+        self.importance = max(1, min(10, importance))
         self.timestamp = timestamp
-        self.tick = tick                  # simulation tick at write time
-        self.embedding = embedding        # pre-computed unit vector (may be None)
-        self.conflict_with: list = []     # stream indices of contradicting memories
+        self.tick = tick
+        self.embedding = embedding
+        self.conflict_with: list = []
 
     def __repr__(self) -> str:
         return f"[{self.timestamp}] (i={self.importance}) {self.content}"
@@ -52,8 +57,8 @@ class Agent:
         # Schedule: list of {time: str, action: str, area: str, subarea: str}
         self.current_plan: List[Dict[str, str]] = []
 
-        # Memory stream — flat append-only log
-        self.memory_stream: List[MemoryEntry] = []
+        # Memory stream — MemoryEntryV2 objects
+        self.memory_stream: List[MemoryEntryV2] = []
 
         # Clock reference — injected by runner after construction so
         # add_observation() can stamp tick numbers automatically.
@@ -66,37 +71,92 @@ class Agent:
         # Perception dedup — tracks last tick + state seen for each object
         self.last_object_observation: dict = {}
 
+        # memory_v2 extras
+        self._last_consolidation_tick: int = 0
+        self.jury_stats: Dict[str, int] = {"accept": 0, "quarantine": 0, "reject": 0}
+
     # ------------------------------------------------------------------
     # Memory
     # ------------------------------------------------------------------
 
     def add_observation(
         self,
-        observation: str,
+        content: str = "",
         importance: int = 5,
         timestamp: str = "",
+        memory_type: MemoryType = None,
+        confidence: float = None,
+        skip_jury: bool = False,
+        # legacy kwarg alias
+        observation: str = "",
+        # consolidation passthrough kwargs
+        consolidated_from: list = None,
+        is_consolidated: bool = False,
     ) -> bool:
         """
-        Append a raw observation to the memory stream.
-        Embedding is computed and cached at write time so retrieval is fast.
-        importance: 1-10 (default 5 for ordinary perceptions).
-        timestamp: should be clock.iso_str(); left blank if caller doesn't supply one.
-
-        Returns True when the importance accumulator crosses the reflection
-        threshold (signal to runner to fire reflect()). Resets accumulator on trigger.
+        Write a memory. Returns True when reflection threshold crossed.
+        Accepts both 'content' and legacy 'observation' kwarg for backward compat.
         """
-        from memory.embedder import embed
+        if not content and observation:
+            content = observation
+
+        if memory_type is None:
+            memory_type = infer_memory_type(content, importance)
+
+        if confidence is None:
+            confidence = importance / 10.0
+
         current_tick = self._clock.tick_count if self._clock is not None else 0
-        embedding = embed(observation)
-        entry = MemoryEntry(
-            content=observation,
-            importance=importance,
-            timestamp=timestamp,
+        ts = timestamp or (self._clock.iso_str() if self._clock is not None else "")
+
+        jury_verdict = "accept"
+        jury_scores: dict = {}
+
+        if not skip_jury:
+            verdict, scores = run_jury(content, memory_type, self, self._clock)
+            jury_verdict = verdict.value
+            jury_scores  = scores
+            self.jury_stats[verdict.value] += 1
+
+            if verdict == JuryVerdict.REJECT:
+                print(f"[JURY REJECT] {self.name}: {content[:60]}")
+                return False
+
+            if verdict == JuryVerdict.QUARANTINE:
+                print(f"[JURY QUARANTINE] {self.name}: {content[:60]}")
+                confidence *= 0.5
+
+        embedding = embed(content)
+
+        entry = MemoryEntryV2(
+            content=content,
+            memory_type=memory_type,
+            timestamp=ts,
             tick=current_tick,
+            importance=max(1, min(10, importance)),
+            confidence=confidence,
             embedding=embedding,
+            jury_verdict=jury_verdict,
+            jury_scores=jury_scores,
+            is_consolidated=is_consolidated,
+            consolidated_from=consolidated_from or [],
         )
+
         self.memory_stream.append(entry)
         self.importance_accumulator += importance
+
+        if should_consolidate(self, current_tick):
+            new_mems = consolidate(self, current_tick)
+            for nm in new_mems:
+                is_cons  = nm.pop("is_consolidated", True)
+                cons_from = nm.pop("consolidated_from", [])
+                self.add_observation(
+                    **nm,
+                    skip_jury=True,
+                    is_consolidated=is_cons,
+                    consolidated_from=cons_from,
+                )
+
         if self.importance_accumulator >= self.reflection_threshold:
             self.importance_accumulator = 0
             return True
@@ -113,12 +173,13 @@ class Agent:
     def memory_count(self) -> int:
         return len(self.memory_stream)
 
-    def retrieve(self, query: str, top_k: int = 15) -> List[MemoryEntry]:
-        """Return the top_k most relevant memories for *query* using the
-        combined recency + importance + relevance scoring function."""
-        from memory.retrieval import retrieve as _retrieve
+    def retrieve(self, query: str, top_k: int = 15,
+                 memory_types: list = None) -> list:
+        """Return the top_k most relevant memories using memory_v2 scoring."""
+        from memory_v2.retrieval import retrieve as _retrieve
         current_tick = self._clock.tick_count if self._clock is not None else 0
-        return _retrieve(self, query, current_tick, top_k)
+        return _retrieve(self, query, current_tick,
+                         top_k=top_k, memory_types=memory_types)
 
     # ------------------------------------------------------------------
     # Movement
