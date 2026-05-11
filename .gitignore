@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+logs/
+*.jsonl
+results_*.txt
+assets/extracted/
+assets/*.zip
+assets/lpc_base_assets.zip
+conversation_log.jsonl

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generative Agents — Observer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Courier New', Courier, monospace;
+      background: #0d0d0d;
+      color: #e0e0e0;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 48px 1fr 1fr 200px;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background-color: #1a1a1a;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      background: #111;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      border-bottom: 1px solid #222;
+    }
+    header h1 { font-size: 11px; color: #555; letter-spacing: 3px; text-transform: uppercase; }
+    #sim-time  { font-size: 20px; color: #00ff88; font-weight: bold; letter-spacing: 1px; }
+    #tick-label{ font-size: 11px; color: #444; }
+    #sim-status{ font-size: 11px; color: #555; margin-left: auto; }
+
+    .panel {
+      background: #111;
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .panel h2 {
+      font-size: 10px;
+      color: #444;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    /* ── Agent cards ── */
+    .agent-card {
+      background: #161616;
+      border: 1px solid #1f1f1f;
+      border-radius: 4px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      transition: border-color 0.3s;
+    }
+    .agent-card.highlight { border-color: #00ff8840; }
+    .agent-name     { color: #00ff88; font-size: 13px; font-weight: bold; }
+    .agent-location { color: #555; font-size: 10px; margin-top: 3px; }
+    .agent-action   { color: #bbb; font-size: 11px; margin-top: 4px; }
+    .agent-mem      { color: #333; font-size: 10px; margin-top: 4px; }
+
+    /* ── Event log ── */
+    .event {
+      font-size: 10px;
+      color: #444;
+      padding: 3px 0;
+      border-bottom: 1px solid #161616;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .event.ev-convo   { color: #0066cc; }
+    .event.ev-reflect { color: #cc5500; }
+
+    /* ── Conversation feed ── */
+    .convo {
+      background: #161616;
+      border-left: 2px solid #0055cc;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      border-radius: 0 4px 4px 0;
+      flex-shrink: 0;
+    }
+    .convo-header { color: #0066ff; font-size: 10px; margin-bottom: 6px; letter-spacing: 0.5px; }
+    .convo-turn   { font-size: 11px; color: #bbb; margin-bottom: 3px; line-height: 1.4; }
+    .convo-turn .speaker { color: #00ff88; }
+
+    /* ── Reflection feed ── */
+    .reflection {
+      background: #161616;
+      border-left: 2px solid #cc5500;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      border-radius: 0 4px 4px 0;
+      flex-shrink: 0;
+    }
+    .reflection-agent { color: #ff6600; font-size: 10px; margin-bottom: 4px; letter-spacing: 0.5px; }
+    .reflection-text  { font-size: 11px; color: #bbb; line-height: 1.4; }
+
+    /* ── Bottom retrieval bar ── */
+    #retrieval-panel {
+      grid-column: 1 / -1;
+      background: #0e0e0e;
+      border-top: 1px solid #1f1f1f;
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #retrieval-panel h2 {
+      font-size: 10px;
+      color: #444;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      flex-shrink: 0;
+    }
+    .retrieval-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    select, input[type="text"] {
+      background: #161616;
+      border: 1px solid #2a2a2a;
+      color: #ccc;
+      padding: 5px 9px;
+      font-family: inherit;
+      font-size: 11px;
+      border-radius: 3px;
+      outline: none;
+    }
+    input[type="text"] { flex: 1; min-width: 200px; }
+    button {
+      background: transparent;
+      border: 1px solid #00ff8866;
+      color: #00ff88;
+      padding: 5px 14px;
+      font-family: inherit;
+      font-size: 11px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #00ff8815; }
+    #retrieval-results {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      flex: 1;
+    }
+    .mem-result {
+      background: #161616;
+      border: 1px solid #1f1f1f;
+      padding: 6px 10px;
+      border-radius: 3px;
+      font-size: 10px;
+      min-width: 240px;
+      max-width: 300px;
+      flex-shrink: 0;
+    }
+    .mem-meta    { color: #444; margin-bottom: 3px; }
+    .mem-content { color: #bbb; line-height: 1.4; }
+    .mem-result.hi { border-color: #00ff8830; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Generative Agents — Observer</h1>
+    <div id="sim-time">--:--</div>
+    <div id="tick-label">tick 0</div>
+    <div id="sim-status">waiting...</div>
+  </header>
+
+  <!-- Row 1: Agents | Event log -->
+  <div class="panel" id="agents-panel">
+    <h2>Agents</h2>
+    <div id="agents-list"></div>
+  </div>
+
+  <div class="panel" id="events-panel">
+    <h2>Event Log</h2>
+    <div id="event-log"></div>
+  </div>
+
+  <!-- Row 2: Conversations | Reflections -->
+  <div class="panel" id="convos-panel">
+    <h2>Conversations</h2>
+    <div id="convos-list"></div>
+  </div>
+
+  <div class="panel" id="reflections-panel">
+    <h2>Reflections</h2>
+    <div id="reflections-list"></div>
+  </div>
+
+  <!-- Row 3: Retrieval inspector -->
+  <div id="retrieval-panel">
+    <h2>Memory Retrieval Inspector</h2>
+    <div class="retrieval-controls">
+      <select id="retrieval-agent"><option value="">Agent…</option></select>
+      <input type="text" id="retrieval-query" placeholder="query e.g. Tom Moreno" />
+      <button onclick="runRetrieval()">Retrieve</button>
+    </div>
+    <div id="retrieval-results"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
