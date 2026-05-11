@@ -66,6 +66,58 @@
       "start_action": "sleeping"
     },
     {
+      "name": "Isabella Turner",
+      "age": 29,
+      "occupation": "barista at the local café",
+      "personality": "Isabella is friendly and outgoing, always up for a chat. She hears a lot of local gossip through her work and enjoys passing it on without thinking too hard about whether it is true.",
+      "relationships": {
+        "Jordan Park": "regular customer and friend, often shares neighbourhood news",
+        "Mei Lin": "regular customer, pleasant morning exchanges"
+      },
+      "home_area": "isabella_house",
+      "home_subarea": "bedroom",
+      "start_action": "sleeping"
+    },
+    {
+      "name": "Carlos Rivera",
+      "age": 52,
+      "occupation": "retired teacher",
+      "personality": "Carlos is thoughtful and measured. Having lived in the neighbourhood for 20 years he is deeply invested in its wellbeing and tends to question things before accepting them as true.",
+      "relationships": {
+        "John Lin": "old friend, regular chess partner",
+        "Tom Moreno": "knows from the neighbourhood, friendly"
+      },
+      "home_area": "carlos_house",
+      "home_subarea": "bedroom",
+      "start_action": "sleeping"
+    },
+    {
+      "name": "Priya Patel",
+      "age": 36,
+      "occupation": "GP doctor at the local clinic",
+      "personality": "Priya is calm, evidence-minded, and well-respected. She refers patients to Willow Pharmacy regularly and would be alarmed by any threat to its stability.",
+      "relationships": {
+        "Mei Lin": "friend from a book club",
+        "Sam Chen": "professional colleague, cross-refers patients"
+      },
+      "home_area": "priya_house",
+      "home_subarea": "bedroom",
+      "start_action": "sleeping"
+    },
+    {
+      "name": "David Kim",
+      "age": 41,
+      "occupation": "supermarket manager",
+      "personality": "David is pragmatic and commercially minded. He pays attention to local business news and is always thinking about how neighbourhood changes might affect foot traffic.",
+      "relationships": {
+        "Tom Moreno": "friendly rival, both run local retail businesses",
+        "Alex Reed": "knows through the local business network, occasional drinks"
+      },
+      "home_area": "david_house",
+      "home_subarea": "bedroom",
+      "start_action": "sleeping"
+    },
+    {
       "name": "Alex Reed",
       "age": 35,
       "occupation": "local property developer",

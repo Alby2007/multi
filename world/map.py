@@ -102,6 +102,74 @@ DEFAULT_WORLD: Dict[str, Dict[str, Dict[str, str]]] = {
             "door": "closed",
         },
     },
+    "isabella_house": {
+        "bedroom": {
+            "bed": "empty",
+            "desk": "clear",
+        },
+        "kitchen": {
+            "stove": "off",
+            "fridge": "stocked",
+        },
+        "living_room": {
+            "sofa": "empty",
+            "tv": "off",
+        },
+        "front_door": {
+            "door": "closed",
+        },
+    },
+    "carlos_house": {
+        "bedroom": {
+            "bed": "empty",
+            "desk": "clear",
+        },
+        "kitchen": {
+            "stove": "off",
+            "fridge": "stocked",
+        },
+        "living_room": {
+            "sofa": "empty",
+            "tv": "off",
+        },
+        "front_door": {
+            "door": "closed",
+        },
+    },
+    "priya_house": {
+        "bedroom": {
+            "bed": "empty",
+            "desk": "clear",
+        },
+        "kitchen": {
+            "stove": "off",
+            "fridge": "stocked",
+        },
+        "living_room": {
+            "sofa": "empty",
+            "tv": "off",
+        },
+        "front_door": {
+            "door": "closed",
+        },
+    },
+    "david_house": {
+        "bedroom": {
+            "bed": "empty",
+            "desk": "clear",
+        },
+        "kitchen": {
+            "stove": "off",
+            "fridge": "stocked",
+        },
+        "living_room": {
+            "sofa": "empty",
+            "tv": "off",
+        },
+        "front_door": {
+            "door": "closed",
+        },
+    },
     "jordan_house": {
         "bedroom": {
             "bed": "empty",
